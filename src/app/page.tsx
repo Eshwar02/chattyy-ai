@@ -1,6 +1,8 @@
 "use client";
 
 import { FormEvent, KeyboardEvent, useEffect, useRef, useState } from "react";
+import ReactMarkdown from "react-markdown";
+import remarkGfm from "remark-gfm";
 
 type Message = { id: string; role: "user" | "assistant"; content: string; time: string; feedback?: 1 | -1 | null };
 type Conversation = { id: string; title: string; updatedAt: string; messages: Message[] };
@@ -218,7 +220,7 @@ export default function Home() {
           <div className="messages-area">
             {active.messages.map((message) => <article key={message.id} className={`message message-${message.role}`}>
               <span className={`message-avatar ${message.role === "assistant" ? "assistant-avatar" : "user-avatar"}`}>{message.role === "assistant" ? <OrbitMark /> : "Y"}</span>
-              <div className="message-body"><div className="message-meta"><strong>{message.role === "assistant" ? "Orbit" : "You"}</strong></div><p>{message.content}</p>{message.role === "assistant" && message.content && <div className="message-actions"><button aria-label="Copy response" title="Copy response" onClick={() => navigator.clipboard?.writeText(message.content)}><CopyIcon /></button><button aria-label="Good response" aria-pressed={message.feedback === 1} title="Good response" onClick={() => rateMessage(message, 1)}><ThumbIcon /></button><button aria-label="Poor response" aria-pressed={message.feedback === -1} title="Poor response" className="thumb-down" onClick={() => rateMessage(message, -1)}><ThumbIcon /></button></div>}</div>
+              <div className="message-body"><div className="message-meta"><strong>{message.role === "assistant" ? "Orbit" : "You"}</strong></div>{message.role === "assistant" ? <div className="chat-prose"><ReactMarkdown remarkPlugins={[remarkGfm]}>{message.content}</ReactMarkdown></div> : <p>{message.content}</p>}{message.role === "assistant" && message.content && <div className="message-actions"><button aria-label="Copy response" title="Copy response" onClick={() => navigator.clipboard?.writeText(message.content)}><CopyIcon /></button><button aria-label="Good response" aria-pressed={message.feedback === 1} title="Good response" onClick={() => rateMessage(message, 1)}><ThumbIcon /></button><button aria-label="Poor response" aria-pressed={message.feedback === -1} title="Poor response" className="thumb-down" onClick={() => rateMessage(message, -1)}><ThumbIcon /></button></div>}</div>
             </article>)}
             {isThinking && <div className="thinking-row"><span className="message-avatar assistant-avatar"><OrbitMark /></span><div className="thinking-bubble"><span /><span /><span /></div><span className="thinking-label">Thinking through it</span></div>}
             {chatError && <div role="alert" className="chat-error">{chatError}</div>}
