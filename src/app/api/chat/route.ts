@@ -41,11 +41,11 @@ export async function POST(request: NextRequest) {
     return Response.json({ error: "Send 1–40 valid messages, ending with a user message." }, { status: 400 });
   }
 
-  const apiKey = process.env.OPENAI_API_KEY;
-  if (!apiKey) return Response.json({ error: "AI provider is not configured. Add OPENAI_API_KEY on the server." }, { status: 503 });
+  const apiKey = process.env.GROQ_API_KEY;
+  if (!apiKey) return Response.json({ error: "Groq is not configured. Add GROQ_API_KEY on the server." }, { status: 503 });
 
-  const baseUrl = (process.env.OPENAI_BASE_URL || "https://api.openai.com/v1").replace(/\/$/, "");
-  const model = process.env.OPENAI_MODEL || "gpt-4o-mini";
+  const baseUrl = (process.env.GROQ_BASE_URL || "https://api.groq.com/openai/v1").replace(/\/$/, "");
+  const model = process.env.GROQ_MODEL || "openai/gpt-oss-20b";
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), 60_000);
   const abort = () => controller.abort();
