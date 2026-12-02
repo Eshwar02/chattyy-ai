@@ -31,10 +31,34 @@ See [`PLAN.md`](./PLAN.md) for the PDF analysis, resolved technology choices, mi
 
 ### Vercel
 
-Import `Eshwar02/chattyy-ai` from GitHub in Vercel. Keep the detected Next.js framework and default build settings. Add the same environment variables as `.env.example` in Project Settings, then deploy. Vercel detects Next.js during import and supports its server routes.
+The production project is [chattyy-ai.vercel.app](https://chattyy-ai.vercel.app), connected to the `main` branch of this repository.
+
+1. Open the project's **Settings → Environment Variables**.
+2. Add `GROQ_API_KEY` with your Groq key as its value. Select **Production**. Never put the key in source control or a `NEXT_PUBLIC_` variable.
+3. To enable sign-in and cloud history, also add `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_ANON_KEY`.
+4. Save, then redeploy the latest production deployment. Environment changes only apply to new deployments.
+
+`GROQ_MODEL` defaults to `openai/gpt-oss-20b`; `GROQ_BASE_URL` defaults to `https://api.groq.com/openai/v1`. Change these only if selecting another Groq-compatible model or endpoint.
 
 ### Render
 
-Create a Blueprint from `Eshwar02/chattyy-ai` and select `render.yaml`. Enter the prompted secrets in Render. This is a Node web service because the app uses server routes; do not deploy it as a static site.
+1. In Render, select **New → Blueprint**.
+2. Connect GitHub and choose `Eshwar02/chattyy-ai`, branch `main`, Blueprint file `render.yaml`.
+3. Enter `GROQ_API_KEY` when prompted. Add the two Supabase variables if enabling accounts and cloud history.
+4. Review and select **Deploy Blueprint**. Render creates a Node web service; this app needs server routes, so do not configure it as a static site.
+5. After deploy, copy the `onrender.com` URL from the service page.
 
-Set `GROQ_API_KEY` on each platform to enable AI responses. Set both Supabase variables and apply the SQL migration to enable sign-in and cloud history. Never commit `.env.local` or paste secrets into Git.
+### Supabase setup
+
+1. In your Supabase project, open **SQL Editor → New query**.
+2. Copy and run [`supabase/migrations/0001_chat_schema.sql`](./supabase/migrations/0001_chat_schema.sql). It creates the chat tables and row-level security policies.
+3. Find the project URL and anon/publishable key in the Supabase API settings. Add them as `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_ANON_KEY` in Vercel and Render.
+4. In **Authentication → URL Configuration**, set Site URL to `https://chattyy-ai.vercel.app`. Add these Redirect URLs:
+
+   - `http://localhost:3000/auth/callback`
+   - `https://chattyy-ai.vercel.app/auth/callback`
+   - `https://<your-render-service>.onrender.com/auth/callback`
+
+   Replace the last URL with the service URL shown by Render.
+
+Never commit `.env.local` or paste secrets into Git. The app does not use a Supabase service-role key.
