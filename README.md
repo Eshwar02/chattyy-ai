@@ -26,3 +26,15 @@ Never expose provider secrets in client code. Without Supabase settings, local b
 - Browser storage supports local use; Supabase adds account-scoped sync across devices.
 
 See [`PLAN.md`](./PLAN.md) for the PDF analysis, resolved technology choices, milestones and acceptance bar.
+
+## Deploy
+
+### Vercel
+
+Import `Eshwar02/chattyy-ai` from GitHub in Vercel. Keep the detected Next.js framework and default build settings. Add the same environment variables as `.env.example` in Project Settings, then deploy. Vercel detects Next.js during import and supports its server routes.
+
+### Render
+
+Create a Blueprint from `Eshwar02/chattyy-ai` and select `render.yaml`. Enter the prompted secrets in Render. This is a Node web service because the app uses server routes; do not deploy it as a static site.
+
+Set `OPENAI_API_KEY` on each platform to enable AI responses. Set both Supabase variables and apply the SQL migration to enable sign-in and cloud history. Never commit `.env.local` or paste secrets into Git.
