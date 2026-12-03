@@ -24,6 +24,7 @@ export default function Home() {
   const [activeId, setActiveId] = useState<string | null>(null);
   const [draft, setDraft] = useState("");
   const [menuOpen, setMenuOpen] = useState(false);
+  const [navCollapsed, setNavCollapsed] = useState(false);
   const [isThinking, setIsThinking] = useState(false);
   const [chatError, setChatError] = useState("");
   const [ready, setReady] = useState(false);
@@ -102,6 +103,14 @@ export default function Home() {
     if (process.env.NEXT_PUBLIC_SUPABASE_URL && process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY) {
       await fetch(`/api/messages/${message.id}`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ feedback: next }) });
     }
+  }
+
+  async function shareConversation() {
+    if (!active) return;
+    const snapshot = { title: active.title, messages: active.messages.map(({ role, content }) => ({ role, content })) };
+    const url = `${location.origin}/share#${encodeURIComponent(JSON.stringify(snapshot))}`;
+    try { await navigator.clipboard.writeText(url); window.alert("Read-only share link copied."); }
+    catch { window.prompt("Copy this read-only share link", url); }
   }
 
   async function sendMessage(value = draft) {
@@ -183,17 +192,22 @@ export default function Home() {
 
   return (
     <main className="app-shell">
-      <aside className={`sidebar ${menuOpen ? "sidebar-open" : ""}`}>
+      <aside className={`sidebar ${menuOpen ? "sidebar-open" : ""} ${navCollapsed ? "sidebar-collapsed" : ""}`}>
         <div className="sidebar-top">
-          <a className="brand" href="#home" aria-label="Orbit home" onClick={(event) => { event.preventDefault(); newChat(); }}>
-            <span className="brand-mark"><OrbitMark /></span><span>orbit</span>
-          </a>
+          <a className="brand" href="#home" aria-label="ChatGPT home" onClick={(event) => { event.preventDefault(); newChat(); }}>ChatGPT</a>
+          <button className="icon-button sidebar-search" aria-label="Search chats" title="Search chats"><SearchIcon /></button>
+          <button className="icon-button sidebar-collapse" onClick={() => setNavCollapsed(!navCollapsed)} aria-label={navCollapsed ? "Expand navigation" : "Minimize navigation"} title={navCollapsed ? "Expand navigation" : "Minimize navigation"}><PanelIcon /></button>
           <button className="icon-button mobile-close" onClick={() => setMenuOpen(false)} aria-label="Close navigation"><CloseIcon /></button>
-          <button className="icon-button new-chat" onClick={newChat} aria-label="Start a new chat" title="New chat"><ComposeIcon /></button>
         </div>
 
-        <button className="new-chat-button" onClick={newChat}><ComposeIcon /><span>New conversation</span><kbd>⌘ K</kbd></button>
-        <div className="history-heading"><span className="nav-label">Chats</span><span className="history-count">{conversations.length || ""}</span></div>
+        <nav className="primary-nav" aria-label="Main navigation">
+          <button className="nav-item selected" onClick={newChat}><ComposeIcon /><span>New chat</span></button>
+          <button className="nav-item"><CalendarIcon /><span>Scheduled</span></button>
+          <button className="nav-item"><LibraryIcon /><span>Library</span></button>
+          <button className="nav-item"><PluginIcon /><span>Plugins</span></button>
+          <button className="nav-item"><MoreIcon /><span>More</span></button>
+        </nav>
+        <div className="history-heading"><span className="nav-label">Pinned</span></div>
         <div className="conversation-list">
           {conversations.length ? conversations.map((conversation) => (
             <div key={conversation.id} className="conversation-entry">
@@ -213,7 +227,9 @@ export default function Home() {
 
       <section className="main-panel">
         <header className="topbar">
-          <div className="topbar-left"><button className="icon-button menu-toggle" onClick={() => setMenuOpen(true)} aria-label="Open navigation"><MenuIcon /></button><div className="breadcrumb"><strong>{active ? active.title : "Orbit"}</strong></div></div>
+          <div className="topbar-left"><button className="icon-button menu-toggle" onClick={() => setMenuOpen(true)} aria-label="Open navigation"><MenuIcon /></button></div>
+          {active && <button className="top-share" onClick={shareConversation}><ShareIcon /> <span>Share</span></button>}
+          <a className="top-profile" href="/login" aria-label="Open profile" title="Profile"><UserIcon /></a>
         </header>
 
         {active?.messages.length ? <>
@@ -229,8 +245,7 @@ export default function Home() {
         </> : <div className="welcome-area" id="home">
           <div className="welcome-content">
             <div className="welcome-mark"><OrbitMark /></div>
-            <h1>What can I help with?</h1>
-            <div className="prompt-grid">{prompts.map((prompt) => <button key={prompt.title} className="prompt-card" onClick={() => sendMessage(prompt.text)}><span className="prompt-icon">{prompt.icon}</span><span className="prompt-title">{prompt.title}</span><span className="prompt-text">{prompt.text}</span><span className="prompt-arrow"><ArrowIcon /></span></button>)}</div>
+            <h1>Hey, Eshmass. Ready to dive in?</h1>
             {chatError && <div role="alert" className="chat-error">{chatError}</div>}
           </div>
         </div>}
@@ -238,8 +253,9 @@ export default function Home() {
         <div className="composer-wrap">
           <form className="composer" onSubmit={handleSubmit}>
             <label className="sr-only" htmlFor="message-input">Message Orbit</label>
+            <button type="button" className="composer-plus" aria-label="Add attachment"><PlusIcon /></button>
             <textarea id="message-input" ref={inputRef} rows={1} value={draft} onChange={(event) => setDraft(event.target.value)} onKeyDown={handleKeyDown} placeholder="Ask anything, or share what you’re thinking…" />
-            <div className="composer-bottom"><span className="enter-hint">Enter to send · Shift + Enter for newline</span><button type="submit" className="send-button" disabled={!draft.trim() || isThinking} aria-label="Send message"><ArrowUpIcon /></button></div>
+            <div className="composer-bottom"><button type="button" className="think-control"><ThinkIcon /> Think</button><button type="button" className="mic-control" aria-label="Use microphone"><MicIcon /></button><button type="submit" className="send-button" disabled={!draft.trim() || isThinking} aria-label="Send message"><VoiceIcon /></button></div>
           </form>
           <p className="disclaimer">Orbit can make mistakes. Check important details.</p>
         </div>
@@ -249,6 +265,15 @@ export default function Home() {
 }
 
 function OrbitMark() { return <svg viewBox="0 0 32 32" fill="none" aria-hidden="true"><circle cx="16" cy="16" r="10.5" stroke="currentColor" strokeWidth="1.7"/><ellipse cx="16" cy="16" rx="14" ry="5.8" transform="rotate(-35 16 16)" stroke="currentColor" strokeWidth="1.7"/><circle cx="23.4" cy="7.7" r="2.3" fill="currentColor"/></svg>; }
+function SearchIcon() { return <svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><circle cx="8.8" cy="8.8" r="5.8" stroke="currentColor" strokeWidth="1.5"/><path d="m13.2 13.2 4 4" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round"/></svg>; }
+function PanelIcon() { return <svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><rect x="2.5" y="3" width="15" height="14" rx="2" stroke="currentColor" strokeWidth="1.4"/><path d="M7.5 3.5v13" stroke="currentColor" strokeWidth="1.4"/></svg>; }
+function CalendarIcon() { return <svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><rect x="3" y="4.5" width="14" height="13" rx="2" stroke="currentColor" strokeWidth="1.5"/><path d="M6.5 2.8v3.4M13.5 2.8v3.4M3.5 8h13M7 12l1.8 1.8L13.5 10" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/></svg>; }
+function LibraryIcon() { return <svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><rect x="2.5" y="3" width="4" height="14" rx="1" stroke="currentColor" strokeWidth="1.4"/><rect x="8" y="3" width="4" height="14" rx="1" stroke="currentColor" strokeWidth="1.4"/><rect x="13.5" y="3" width="4" height="14" rx="1" stroke="currentColor" strokeWidth="1.4"/></svg>; }
+function PluginIcon() { return <svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><circle cx="10" cy="10" r="7" stroke="currentColor" strokeWidth="1.5"/><path d="M8 7.4c0-1.1.9-2 2-2s2 .9 2 2v.8h1.4c.7 0 1.2.5 1.2 1.2s-.5 1.2-1.2 1.2H12v1.5c0 .7-.5 1.2-1.2 1.2s-1.2-.5-1.2-1.2v-1.5H8.2c-.7 0-1.2-.5-1.2-1.2S7.5 8.2 8.2 8.2H8v-.8Z" stroke="currentColor" strokeWidth="1.2" strokeLinejoin="round"/></svg>; }
+function UserIcon() { return <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4 13.5v-2a8 8 0 0 1 16 0v2M3 14.5h3.5v4H5a2 2 0 0 1-2-2v-2Zm18 0h-3.5v4H19a2 2 0 0 0 2-2v-2Z" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/><path d="M7 8.5a5 5 0 0 1 10 0M8 14h.01M16 14h.01" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round"/></svg>; }
+function ThinkIcon() { return <svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M7.5 3.5a3 3 0 0 0-3 3v.2a2.5 2.5 0 0 0-.4 4.6 3 3 0 0 0 3.4 4.7V3.5Zm5 0a3 3 0 0 1 3 3v.2a2.5 2.5 0 0 1 .4 4.6 3 3 0 0 1-3.4 4.7V3.5Z" stroke="currentColor" strokeWidth="1.4" strokeLinejoin="round"/></svg>; }
+function MicIcon() { return <svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><rect x="7" y="2.5" width="6" height="10" rx="3" stroke="currentColor" strokeWidth="1.5"/><path d="M4.5 9.5a5.5 5.5 0 0 0 11 0M10 15v2.5m-3 0h6" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round"/></svg>; }
+function VoiceIcon() { return <svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M4 8v4m3-7v10m3-12v14m3-11v8m3-6v4" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round"/></svg>; }
 function ComposeIcon() { return <svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M11.5 4.5H5.75A1.75 1.75 0 0 0 4 6.25v8A1.75 1.75 0 0 0 5.75 16h8a1.75 1.75 0 0 0 1.75-1.75V9.5M12 4l4 4m-9 5 1.2-3.3L14.7 3a1.41 1.41 0 0 1 2 2l-7.3 6.5L6 13Z" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/></svg>; }
 function ChatIcon() { return <svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M16.5 9.5a6.5 6.5 0 0 1-6.5 6.5H4l1.3-2.4A6.5 6.5 0 1 1 16.5 9.5Z" stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round"/><path d="M7 9.5h6M7 12h3" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round"/></svg>; }
 function MenuIcon() { return <svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M3.5 5.5h13m-13 4.5h13m-13 4.5h13" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round"/></svg>; }

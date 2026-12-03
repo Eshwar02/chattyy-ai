@@ -1,6 +1,6 @@
 # Orbit Chat
 
-Orbit is a Next.js AI chat app based on `AI Chat Bot.pdf`. It streams AI replies through a server route, saves chats in browser storage, and supports Supabase accounts and cloud history when configured.
+Orbit is a dark, ChatGPT-inspired AI chat app. It streams AI replies through a server route, saves chats in browser storage, and supports Supabase accounts and cloud history when configured. The interface includes a collapsible tool sidebar, a greeting and composer home screen, and responsive conversation views.
 
 ## Run locally
 
@@ -9,9 +9,21 @@ Orbit is a Next.js AI chat app based on `AI Chat Bot.pdf`. It streams AI replies
 3. Copy `.env.example` to `.env.local` and set `GROQ_API_KEY`. The app defaults to Groq's `openai/gpt-oss-20b` model using Groq's OpenAI-compatible endpoint.
 4. Run `npm run dev` and open `http://localhost:3000`.
 
+## Checks
+
+- `npm run build` creates the production build and runs Next.js lint/type validation.
+- `npm run lint` currently launches Next.js's interactive ESLint setup because this repository has no ESLint configuration yet.
+- No separate automated test suite is configured in `package.json`.
+
 ### Accounts and cloud history
 
-Create a Supabase project, set `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_ANON_KEY`, then run [`supabase/migrations/0001_chat_schema.sql`](./supabase/migrations/0001_chat_schema.sql) in its SQL editor. Email/password sign-in is available at `/login`. Keep Row Level Security enabled; app accesses database through the signed-in user's session and never needs the service-role key.
+Create a Supabase project, set `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_ANON_KEY`, then run [`supabase/migrations/0001_chat_schema.sql`](./supabase/migrations/0001_chat_schema.sql) in its SQL editor. Email/password sign-in and registration are available at `/login`; the form checks email syntax, while Supabase confirmation verifies mailbox ownership when enabled. Keep Row Level Security enabled; app accesses database through the signed-in user's session and never needs the service-role key.
+
+### Sharing conversations
+
+Open a conversation and select **Share** to copy a read-only link. The link contains a snapshot of the conversation in its URL fragment, so it works without database setup and recipients cannot edit the owner's chat. Anyone who receives the link can read the snapshot; avoid sharing sensitive conversations. Links can become very long for large chats.
+
+Each assistant response has a copy control below it, which copies that response's text.
 
 Without a Groq key, the chat endpoint returns a setup error instead of a demo answer. Provider credentials stay on the server. The endpoint accepts at most 40 messages, caps each message at 8,000 characters, and applies a 60-second upstream timeout.
 
@@ -24,6 +36,7 @@ Never expose provider secrets in client code. Without Supabase settings, local b
 - Supabase Auth and Postgres provide optional managed authentication and persistence.
 - AI requests stream through a server route using an OpenAI-compatible provider.
 - Browser storage supports local use; Supabase adds account-scoped sync across devices.
+- Read-only share pages render a snapshot encoded in the share URL; shares are not stored or revocable on the server.
 
 See [`PLAN.md`](./PLAN.md) for the PDF analysis, resolved technology choices, milestones and acceptance bar.
 

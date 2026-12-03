@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import "./globals.css";
+import "./chat-theme.css";
 
 export const metadata: Metadata = {
   title: "Orbit — your thinking space",
