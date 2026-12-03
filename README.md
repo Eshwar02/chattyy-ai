@@ -1,6 +1,6 @@
 # Orbit Chat
 
-Orbit is a dark, ChatGPT-inspired AI chat app. It streams AI replies through a server route, saves chats in browser storage, and supports Supabase accounts and cloud history when configured. The interface includes a collapsible tool sidebar, a greeting and composer home screen, and responsive conversation views.
+Orbit is a Next.js AI chat app based on `AI Chat Bot.pdf`. It streams AI replies through a server route, saves chats in browser storage, and supports Supabase accounts and cloud history when configured. Conversations can be shared using read-only snapshot links.
 
 ## Run locally
 
