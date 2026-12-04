@@ -12,12 +12,12 @@ Orbit is a Next.js AI chat app based on `AI Chat Bot.pdf`. It streams AI replies
 ## Checks
 
 - `npm run build` creates the production build and runs Next.js lint/type validation.
-- `npm run lint` currently launches Next.js's interactive ESLint setup because this repository has no ESLint configuration yet.
-- No separate automated test suite is configured in `package.json`.
+- `npm run build` checks types and creates the production build.
+- `npm run lint` still needs an ESLint configuration; it currently launches Next.js's interactive setup.
 
 ### Accounts and cloud history
 
-Create a Supabase project, set `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_ANON_KEY`, then run [`supabase/migrations/0001_chat_schema.sql`](./supabase/migrations/0001_chat_schema.sql) in its SQL editor. Email/password sign-in and registration are available at `/login`; the form checks email syntax, while Supabase confirmation verifies mailbox ownership when enabled. Keep Row Level Security enabled; app accesses database through the signed-in user's session and never needs the service-role key.
+Create a Supabase project, set `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_ANON_KEY`, then run every SQL migration in [`supabase/migrations`](./supabase/migrations) in filename order. Email/password sign-in and registration are available at `/login`; the form checks email syntax, while Supabase confirmation verifies mailbox ownership when enabled. Keep Row Level Security enabled; app accesses database through the signed-in user's session and never needs the service-role key.
 
 ### Sharing conversations
 
@@ -49,7 +49,8 @@ The production project is [chattyy-ai.vercel.app](https://chattyy-ai.vercel.app)
 1. Open the project's **Settings → Environment Variables**.
 2. Add `GROQ_API_KEY` with your Groq key as its value. Select **Production**. Never put the key in source control or a `NEXT_PUBLIC_` variable.
 3. To enable sign-in and cloud history, also add `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_ANON_KEY`.
-4. Save, then redeploy the latest production deployment. Environment changes only apply to new deployments.
+4. For distributed rate limiting, also add `UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN` from an Upstash Redis database. Without these, rate limits are per-process and may reset across server instances.
+5. Save, then redeploy the latest production deployment. Environment changes only apply to new deployments.
 
 `GROQ_MODEL` defaults to `openai/gpt-oss-20b`; `GROQ_BASE_URL` defaults to `https://api.groq.com/openai/v1`. Change these only if selecting another Groq-compatible model or endpoint.
 
@@ -57,14 +58,14 @@ The production project is [chattyy-ai.vercel.app](https://chattyy-ai.vercel.app)
 
 1. In Render, select **New → Blueprint**.
 2. Connect GitHub and choose `Eshwar02/chattyy-ai`, branch `main`, Blueprint file `render.yaml`.
-3. Enter `GROQ_API_KEY` when prompted. Add the two Supabase variables if enabling accounts and cloud history.
+3. Enter `GROQ_API_KEY` when prompted. Add the two Supabase variables if enabling accounts and cloud history. Add Upstash REST URL and token for distributed rate limiting.
 4. Review and select **Deploy Blueprint**. Render creates a Node web service; this app needs server routes, so do not configure it as a static site.
 5. After deploy, copy the `onrender.com` URL from the service page.
 
 ### Supabase setup
 
 1. In your Supabase project, open **SQL Editor → New query**.
-2. Copy and run [`supabase/migrations/0001_chat_schema.sql`](./supabase/migrations/0001_chat_schema.sql). It creates the chat tables and row-level security policies.
+2. Run every migration in [`supabase/migrations`](./supabase/migrations) in filename order. This creates the chat schema, preferences, Realtime publication entries and analytics policies.
 3. Find the project URL and anon/publishable key in the Supabase API settings. Add them as `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_ANON_KEY` in Vercel and Render.
 4. In **Authentication → URL Configuration**, set Site URL to `https://chattyy-ai.vercel.app`. Add these Redirect URLs:
 
@@ -75,3 +76,15 @@ The production project is [chattyy-ai.vercel.app](https://chattyy-ai.vercel.app)
    Replace the last URL with the service URL shown by Render.
 
 Never commit `.env.local` or paste secrets into Git. The app does not use a Supabase service-role key.
+
+### Preferences, realtime and analytics
+
+Preferences sync to the signed-in profile; guests keep preferences in browser storage. Realtime refreshes conversation history across signed-in clients. The migrations add conversations and messages to the `supabase_realtime` publication when that publication exists.
+
+`/admin` shows request count, success rate and response duration for the last 30 days. To grant access, set `app_metadata.role` to `admin` for the user in Supabase Auth, then have them refresh their session. Never use editable user metadata for admin authorization. Analytics access is also checked by RLS.
+
+Voice dictation and speech playback use browser speech APIs and require browser support and microphone permission. Language and response style are sent as assistant instructions; they do not translate prior messages.
+
+### API and operations
+
+See [`docs/operations.md`](./docs/operations.md) for endpoint contracts, migrations, logging, limits, backup guidance and production runbook.

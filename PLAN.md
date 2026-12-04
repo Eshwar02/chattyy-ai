@@ -22,7 +22,7 @@ The eight-page brief describes a conversational AI assistant with a responsive w
 - [x] Document architecture choices and the full delivery plan.
 - [x] Add an environment example.
 - [x] Install dependencies.
-- [ ] Confirm the app starts locally.
+- [x] Confirm the app builds locally (`npm run build`).
 - [x] Connect composer to a server route and a configured AI provider; handle timeouts and provider errors.
 
 ### Milestone 2 — accounts and durable history
@@ -33,25 +33,25 @@ The eight-page brief describes a conversational AI assistant with a responsive w
 
 ### Milestone 3 — interaction and personalization
 - [x] Stream AI responses and show clear provider errors.
-- [ ] Add stop/retry controls for an in-progress response.
-- [ ] Add realtime synchronization if there is a multi-client use case.
+- [x] Add stop/retry controls for an in-progress response.
+- [x] Add realtime synchronization for signed-in clients.
 - [x] Add message feedback/rating.
-- [ ] Add profile preferences (assistant name, theme, response style).
-- [ ] Add accessible keyboard behavior, mobile refinements and empty/error states.
+- [x] Add profile preferences (assistant name, theme, response style, language, voice and custom instructions).
+- [x] Add keyboard behavior, mobile layout and visible empty/error states.
 
 ### Milestone 4 — production readiness
 - [x] Add basic per-process request limits, payload limits, timeouts and safe error handling.
-- [ ] Add distributed abuse controls and production logging.
-- [ ] Add usage/performance analytics and an admin view only if needed; gate it by role.
+- [x] Add optional distributed abuse controls (Upstash Redis) and structured production logs.
+- [x] Add usage/performance analytics and admin view gated by immutable Auth app metadata.
 - [ ] Add automated unit, integration and end-to-end coverage.
 - [ ] Configure production secrets, deploy the app, database policies and backups.
-- [ ] Write setup, API, operations and user documentation.
+- [x] Write setup, API, operations and user documentation.
 
 ### Later ideas from the brief
-- [ ] Multilingual conversation support.
-- [ ] Voice input/output.
-- [ ] External integrations such as calendar scheduling.
-- [ ] Domain-specific retrieval or model customization, with data and evaluation requirements defined first.
+- [x] Language selection for multilingual replies (prompt-based; quality depends on model).
+- [x] Voice input/output through browser speech APIs.
+- [ ] External integrations such as calendar scheduling (OAuth provider credentials and consent flow not configured).
+- [x] User-level model customization through response style and custom instructions; domain retrieval/training still needs a dataset and evaluation plan.
 
 ## Acceptance bar for the first release
 
