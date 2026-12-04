@@ -12,8 +12,19 @@ Orbit is a Next.js AI chat app based on `AI Chat Bot.pdf`. It streams AI replies
 ## Checks
 
 - `npm run build` creates the production build and runs Next.js lint/type validation.
-- `npm run build` checks types and creates the production build.
 - `npm run lint` still needs an ESLint configuration; it currently launches Next.js's interactive setup.
+- `npm run test:load` runs local-only GET load and stress checks against `/login`; start the app first. It refuses remote targets unless `ALLOW_REMOTE_LOAD=true`.
+
+### QA results (2026-12-04)
+
+- **Build:** `npm run build` passed.
+- **Load:** 400 `/login` requests at concurrency 40; 400/400 HTTP 200, 731.3 requests/sec, p50 50.3 ms, p95 76.5 ms, max 191.8 ms.
+- **Stress:** 1,000 `/login` requests at concurrency 200; 1,000/1,000 HTTP 200, 1,199.8 requests/sec, p50 136.7 ms, p95 298.7 ms, max 300 ms.
+- **Usability smoke:** Chrome headless, 390 × 844 phone viewport; inspected chat home and login screens. Main controls and form fields fit without visible horizontal overflow or clipping. Keyboard and error-state behavior also reviewed in source.
+- **Login:** `/login` rendered HTTP 200 with email/password inputs. Supabase rejected one invalid-credentials attempt with HTTP 400 `invalid_credentials`. Successful sign-in was not tested because no test account credentials were supplied.
+- **Deployment availability:** Vercel `/` and `/login` returned HTTP 200.
+
+Load/stress numbers are one local run against static `/login` GETs on the development machine, not a capacity benchmark. They do not exercise Groq, Supabase queries, multiple app instances or production load. No real AI requests were sent during load testing.
 
 ### Accounts and cloud history
 
